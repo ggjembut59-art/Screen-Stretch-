@@ -20,6 +20,81 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install Gradle & generate wrapper if missing
+        run: |
+          if [ ! -f "gradlew" ]; then
+            sudo apt-get update && sudo apt-get install -y gradle
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
+
+      - name: Create Gradle project files if missing
+        run: |
+          if [ ! -f "settings.gradle" ]; then
+            cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "StretchScreen"
+          include ':app'
+          EOF
+          fi
+
+          if [ ! -f "build.gradle" ]; then
+            cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          EOF
+          fi
+
+          if [ ! -f "app/build.gradle" ]; then
+            mkdir -p app
+            cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.example.stretchscreen'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.example.stretchscreen"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+          }
+          EOF
+          fi
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
